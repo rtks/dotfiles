@@ -85,16 +85,16 @@ disabled = true
 [package]
 format = '[$symbol$version]($style) '
 
+# repo の種類は fish_prompt が外部コマンドを使わずに求めて FISH_PROMPT_VCS_KIND に入れる
 [custom.git_user]
-when = '! jj root --ignore-working-copy >/dev/null 2>&1'
-require_repo = true
+when = '[ "$FISH_PROMPT_VCS_KIND" = git ]'
 shell = ['bash']
 command = 'echo "$(git config user.name) <$(git config user.email)>"'
 format = '[🌿 git $output ](yellow)'
 
 # jj repo では git user の代わりに jj user を出す
 [custom.jj_user]
-when = 'jj root --ignore-working-copy >/dev/null 2>&1'
+when = '[ "$FISH_PROMPT_VCS_KIND" = jj ]'
 shell = ['bash']
 command = 'echo "$(jj config get --ignore-working-copy user.name) <$(jj config get --ignore-working-copy user.email)>"'
 format = '[🥋 jj $output ](purple)'

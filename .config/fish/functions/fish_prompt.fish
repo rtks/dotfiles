@@ -369,7 +369,8 @@ else
 
     set -lx FISH_PROMPT_EXTRA ''
     if set -q __fish_prompt_trigger
-      set FISH_PROMPT_EXTRA (STARSHIP_CONFIG=~/.config/starship_extra.toml starship prompt | string replace -a \e'[J' '')
+      # extra の git / jj user をどちらを出すかは、fish が検知した repo の種類で決める
+      set FISH_PROMPT_EXTRA (FISH_PROMPT_VCS_KIND="$__fish_prompt_vcs_kind" STARSHIP_CONFIG=~/.config/starship_extra.toml starship prompt | string replace -a \e'[J' '')
     end
     if test -z "$FISH_PROMPT_EXTRA"
       set -e FISH_PROMPT_EXTRA
@@ -382,9 +383,16 @@ else
     set -l root
     set -l dir (path resolve $PWD)
     while true
-      # .git は通常 repo ではディレクトリ、worktree や submodule ではファイル
-      if test -e $dir/.git -o -d $dir/.jj
+      # colocate の repo は .jj と .git の両方があるので、starship の vcs モジュールと同じく jj を優先する
+      if test -d $dir/.jj; and __fish_prompt_jj_backend_exists $dir/.jj
         set root $dir
+        set -g __fish_prompt_vcs_kind jj
+        break
+      end
+      # .git は通常 repo ではディレクトリ、worktree や submodule ではファイル
+      if test -e $dir/.git
+        set root $dir
+        set -g __fish_prompt_vcs_kind git
         break
       end
       test "$dir" = /; and break
@@ -396,7 +404,24 @@ else
       set -g __fish_prompt_vcs_root $root
     else
       set -e __fish_prompt_vcs_root
+      set -e __fish_prompt_vcs_kind
     end
+  end
+
+  # colocate の jj repo で、git_target が指す .git がないとき (yadm enter していない ~ など) は jj がエラーになるので repo とみなさない
+  function __fish_prompt_jj_backend_exists
+    set -l repo $argv[1]/repo
+    # 追加の workspace では .jj/repo が本体の repo のパスを書いたファイル
+    if test -f $repo
+      read -l target <$repo
+      string match -q '/*' -- $target; or set target $argv[1]/$target
+      set repo $target
+    end
+    # git backend 以外は git_target がない
+    test -f $repo/store/git_target; or return 0
+    read -l target <$repo/store/git_target
+    string match -q '/*' -- $target; or set target $repo/store/$target
+    test -e $target
   end
 
   function __fish_prompt_pwd_changed --on-variable PWD
