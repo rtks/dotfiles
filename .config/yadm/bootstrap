@@ -151,7 +151,10 @@ else
 fi
 
 # Bootstrap starship
-if command -v starship &>/dev/null; then
+# ~/.local/bin のものはこのスクリプトが入れたため、毎回入れ直して更新する。パッケージマネージャーで入れたものは触らない
+if [ -x "$HOME/.local/bin/starship" ]; then
+  true
+elif command -v starship &>/dev/null; then
   false
 else
   command -v zsh &>/dev/null || command -v fish &>/dev/null
